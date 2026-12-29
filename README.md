@@ -16,6 +16,15 @@ python srt_shift.py subtitles.srt --by 5.1 --out shifted.srt
 python srt_shift.py subtitles.srt --by -2.0 --out shifted.srt
 ```
 
+Negative shifts drop cues that end at or before zero and clamp a cue that
+crosses zero to start at `00:00:00,000`; both counts are reported.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
 ## License
 
 MIT

@@ -12,6 +12,7 @@ the kind of checks you want before burning subtitles into a long video.
 
 ```bash
 python srt_info.py subtitles.srt
+python srt_info.py subtitles.srt --json
 python srt_shift.py subtitles.srt --by 5.1 --out shifted.srt
 python srt_shift.py subtitles.srt --by -2.0 --out shifted.srt
 ```

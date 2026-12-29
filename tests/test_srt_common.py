@@ -28,3 +28,16 @@ class TimestampTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+from srt_info import summarize
+class SummaryTests(unittest.TestCase):
+    def test_summarize_reports_overlaps_and_longest(self):
+        cues = [
+            {"start": 0.0, "end": 2.0, "text": "one"},
+            {"start": 1.5, "end": 5.0, "text": "two"},
+        ]
+        summary = summarize(cues)
+        self.assertEqual(summary["cues"], 2)
+        self.assertEqual(summary["overlaps"],
+                         [{"cue": 2, "overlap_seconds": 0.5}])
+        self.assertEqual(summary["longest_cue"]["cue"], 2)
+        self.assertEqual(summary["last_end"], "00:00:05,000")

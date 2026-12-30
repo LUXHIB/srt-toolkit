@@ -7,7 +7,12 @@ def parse_ts(s):
     m = TS.search(s)
     if not m:
         raise ValueError(f"invalid SRT timestamp: {s!r}")
-    h, mi, sec, ms = (int(x) for x in m.groups())
+    h, mi, sec = (int(x) for x in m.groups()[:3])
+    if mi >= 60 or sec >= 60:
+        raise ValueError(f"invalid SRT timestamp: {s!r}")
+    # The fraction is decimal, not a raw millisecond count: ",5" and
+    # ",50" both mean 500 ms. Pad/truncate to exactly three digits.
+    ms = int((m.group(4) + "000")[:3])
     return h * 3600 + mi * 60 + sec + ms / 1000.0
 
 def format_ts(t):

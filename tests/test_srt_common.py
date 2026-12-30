@@ -14,6 +14,19 @@ class TimestampTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_ts("not a timestamp")
 
+    def test_parse_scales_fraction_digits(self):
+        # ",5" / ",50" are 500 ms, not 5 / 50 ms; extra digits truncate.
+        self.assertEqual(parse_ts("00:00:01,5"), 1.5)
+        self.assertEqual(parse_ts("00:00:01,50"), 1.5)
+        self.assertEqual(parse_ts("00:00:01,500"), 1.5)
+        self.assertEqual(parse_ts("00:00:01,5009"), 1.5)
+        self.assertEqual(parse_ts("00:00:01.25"), 1.25)
+
+    def test_parse_rejects_minutes_or_seconds_over_59(self):
+        for bad in ("00:60:00,000", "00:00:60,000", "00:75:00,000"):
+            with self.assertRaises(ValueError):
+                parse_ts(bad)
+
     def test_negative_shift_drops_and_clamps(self):
         cues = [
             {"start": 0.0, "end": 1.0, "text": "gone"},

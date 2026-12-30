@@ -20,6 +20,8 @@ python srt_shift.py subtitles.srt --by -2.0 --out shifted.srt
 Negative shifts drop cues that end at or before zero and clamp a cue that
 crosses zero to start at `00:00:00,000`; both counts are reported.
 
+Timestamps are parsed strictly: a 1- or 2-digit fraction such as `,5` or `,50` means 500 ms, and minutes/seconds of 60 or more are rejected with a `ValueError` instead of being silently normalised.
+
 ## Tests
 
 ```bash

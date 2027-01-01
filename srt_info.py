@@ -7,16 +7,30 @@ def summarize(cues):
     if not cues:
         return {"cues": 0, "first_start": None, "last_end": None,
                 "overlaps": [], "longest_cue": None, "cues_over_84_chars": 0}
-    overlaps = [
-        {"cue": i + 1, "overlap_seconds": round(cues[i - 1]["end"] - cues[i]["start"], 3)}
-        for i in range(1, len(cues)) if cues[i]["start"] < cues[i - 1]["end"]
-    ]
+    # Scan in start-time order against the latest end seen so far, not
+    # just the previous cue in the file: a short cue nested inside a
+    # long one must not hide later overlaps with the long cue, and an
+    # out-of-order cue must not be reported as overlapping a cue it
+    # merely follows in the file.
+    overlaps = []
+    latest_end, latest_end_cue = None, None
+    by_start = sorted(enumerate(cues, 1),
+                      key=lambda item: (item[1]["start"], item[1]["end"]))
+    for i, cue in by_start:
+        if latest_end is not None and cue["start"] < latest_end:
+            overlaps.append({
+                "cue": i,
+                "overlaps_with": latest_end_cue,
+                "overlap_seconds": round(latest_end - cue["start"], 3),
+            })
+        if latest_end is None or cue["end"] > latest_end:
+            latest_end, latest_end_cue = cue["end"], i
     longest_index, longest = max(
         enumerate(cues, 1), key=lambda item: item[1]["end"] - item[1]["start"])
     return {
         "cues": len(cues),
-        "first_start": format_ts(cues[0]["start"]),
-        "last_end": format_ts(cues[-1]["end"]),
+        "first_start": format_ts(min(c["start"] for c in cues)),
+        "last_end": format_ts(max(c["end"] for c in cues)),
         "overlaps": overlaps,
         "longest_cue": {
             "cue": longest_index,
@@ -43,7 +57,7 @@ def main():
     print(f"overlaps: {len(summary['overlaps'])}")
     for overlap in summary["overlaps"][:10]:
         print(f"  cue {overlap['cue']} starts "
-              f"{overlap['overlap_seconds']:.2f}s before cue {overlap['cue'] - 1} ends")
+              f"{overlap['overlap_seconds']:.2f}s before cue {overlap['overlaps_with']} ends")
     longest = summary["longest_cue"]
     print(f"longest cue: {longest['duration_seconds']:.2f}s  {longest['text'][:60]!r}")
     print(f"cues over 84 chars: {summary['cues_over_84_chars']}")

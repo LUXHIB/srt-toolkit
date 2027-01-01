@@ -51,6 +51,25 @@ class SummaryTests(unittest.TestCase):
         summary = summarize(cues)
         self.assertEqual(summary["cues"], 2)
         self.assertEqual(summary["overlaps"],
-                         [{"cue": 2, "overlap_seconds": 0.5}])
+                         [{"cue": 2, "overlaps_with": 1,
+                           "overlap_seconds": 0.5}])
         self.assertEqual(summary["longest_cue"]["cue"], 2)
         self.assertEqual(summary["last_end"], "00:00:05,000")
+
+    def test_summarize_catches_nested_overlap_and_out_of_order_span(self):
+        # Cue 3 does not overlap cue 2, but it is still inside cue 1.
+        # The earliest start / latest end are not the first/last cues
+        # in file order, so the span must come from min/max, not position.
+        cues = [
+            {"start": 5.0, "end": 15.0, "text": "long"},
+            {"start": 6.0, "end": 7.0, "text": "nested short"},
+            {"start": 8.0, "end": 9.0, "text": "still inside cue 1"},
+            {"start": 1.0, "end": 2.0, "text": "earliest, last in file"},
+        ]
+        summary = summarize(cues)
+        self.assertEqual(summary["first_start"], "00:00:01,000")
+        self.assertEqual(summary["last_end"], "00:00:15,000")
+        self.assertEqual(summary["overlaps"], [
+            {"cue": 2, "overlaps_with": 1, "overlap_seconds": 9.0},
+            {"cue": 3, "overlaps_with": 1, "overlap_seconds": 7.0},
+        ])

@@ -20,6 +20,8 @@ python srt_shift.py subtitles.srt --by -2.0 --out shifted.srt
 Negative shifts drop cues that end at or before zero and clamp a cue that
 crosses zero to start at `00:00:00,000`; both counts are reported.
 
+Overlap checks scan cues in start-time order against the latest end seen so far, so a short cue nested inside a long one does not hide later overlaps with the long cue; the reported span uses the earliest start and latest end even when cues are out of order in the file.
+
 Timestamps are parsed strictly: a 1- or 2-digit fraction such as `,5` or `,50` means 500 ms, and minutes/seconds of 60 or more are rejected with a `ValueError` instead of being silently normalised.
 
 ## Tests

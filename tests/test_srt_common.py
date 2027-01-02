@@ -38,9 +38,6 @@ class TimestampTests(unittest.TestCase):
         self.assertEqual([(c["start"], c["end"]) for c in shifted],
                          [(0.0, 1.0), (2.0, 3.0)])
 
-if __name__ == "__main__":
-    unittest.main()
-
 from srt_info import summarize
 class SummaryTests(unittest.TestCase):
     def test_summarize_reports_overlaps_and_longest(self):
@@ -73,3 +70,42 @@ class SummaryTests(unittest.TestCase):
             {"cue": 2, "overlaps_with": 1, "overlap_seconds": 9.0},
             {"cue": 3, "overlaps_with": 1, "overlap_seconds": 7.0},
         ])
+
+    def test_summarize_reports_gaps_and_largest_gap(self):
+        cues = [
+            {"start": 0.0, "end": 2.0, "text": "one"},
+            {"start": 3.0, "end": 4.0, "text": "two"},
+            {"start": 12.0, "end": 13.0, "text": "three"},
+        ]
+        summary = summarize(cues)
+        self.assertEqual(summary["gaps"], [
+            {"after_cue": 1, "before_cue": 2, "gap_seconds": 1.0},
+            {"after_cue": 2, "before_cue": 3, "gap_seconds": 8.0},
+        ])
+        self.assertEqual(summary["largest_gap"],
+                         {"after_cue": 2, "before_cue": 3,
+                          "gap_seconds": 8.0})
+
+    def test_summarize_gap_uses_latest_end_not_nested_cue(self):
+        # Cue 2 is nested inside cue 1, so the gap before cue 3 is
+        # measured from cue 1's end (15s), not cue 2's end (7s).
+        # Touching cues (cue 4 starts exactly when cue 3 ends) are
+        # neither a gap nor an overlap.
+        cues = [
+            {"start": 5.0, "end": 15.0, "text": "long"},
+            {"start": 6.0, "end": 7.0, "text": "nested short"},
+            {"start": 20.0, "end": 21.0, "text": "after the long cue"},
+            {"start": 21.0, "end": 22.0, "text": "touching"},
+        ]
+        summary = summarize(cues)
+        self.assertEqual(summary["gaps"],
+                         [{"after_cue": 1, "before_cue": 3,
+                           "gap_seconds": 5.0}])
+
+    def test_summarize_empty_has_no_gaps(self):
+        summary = summarize([])
+        self.assertEqual(summary["gaps"], [])
+        self.assertIsNone(summary["largest_gap"])
+
+if __name__ == "__main__":
+    unittest.main()
